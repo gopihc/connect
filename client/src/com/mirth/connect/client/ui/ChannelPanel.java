@@ -419,7 +419,8 @@ public class ChannelPanel extends AbstractFramePanel {
     }
 
     public String getUserTags() {
-        return tagField.getTags();
+        String filter = tagField.getTags();
+        return matchAnyCheckBox.isSelected() && filter.length() > 0 ? "operator:or," + filter : filter;
     }
 
     public void doRefreshChannels() {
@@ -2806,7 +2807,7 @@ public class ChannelPanel extends AbstractFramePanel {
         List<ChannelStatus> filteredChannelStatuses = new ArrayList<ChannelStatus>(channelStatuses.values());
 
         List<String> activeFilters = new ArrayList<String>();
-        String filterText = tagField.getTags();
+        String filterText = getUserTags();
         if (StringUtils.isNotBlank(filterText)) {
             for (SearchFilter filter : SearchFilterParser.parse(filterText, getCachedChannelTags())) {
                 activeFilters.add(filter.toDisplayString());
@@ -3402,6 +3403,14 @@ public class ChannelPanel extends AbstractFramePanel {
             }
         });
 
+        matchAnyCheckBox = new JCheckBox("Match any");
+        matchAnyCheckBox.setToolTipText("Match channels that satisfy any filter term instead of all terms.");
+        matchAnyCheckBox.setBackground(UIConstants.BACKGROUND_COLOR);
+        matchAnyCheckBox.addActionListener(evt -> {
+            updateModel(getCurrentTableState());
+            updateTasks();
+        });
+
         tagsLabel = new JLabel();
 
         tagModeTextButton = new IconToggleButton(UIConstants.ICON_TEXT);
@@ -3465,6 +3474,7 @@ public class ChannelPanel extends AbstractFramePanel {
         filterPanel.setLayout(new MigLayout("insets 0 12 3 12, novisualpadding, hidemode 3, fill", "[][][grow][]"));
         filterPanel.add(filterLabel);
         filterPanel.add(tagField, "gapleft 4, w 195:500:500");
+        filterPanel.add(matchAnyCheckBox);
         filterPanel.add(tagsLabel, "gapleft 4, gaptop 2, growx, pushx, w 100:200");
         filterPanel.add(tagModeTextButton, "right, push, split 5, gapafter 0");
         filterPanel.add(tagModeIconButton);
@@ -3840,6 +3850,7 @@ public class ChannelPanel extends AbstractFramePanel {
     private JPanel filterPanel;
     private JLabel filterLabel;
     private MirthTagField tagField;
+    private JCheckBox matchAnyCheckBox;
     private JLabel tagsLabel;
     private IconToggleButton tagModeTextButton;
     private IconToggleButton tagModeIconButton;

@@ -35,6 +35,7 @@ import java.util.prefs.Preferences;
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
 import javax.swing.JComponent;
+import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
@@ -188,7 +189,8 @@ public class DashboardPanel extends JPanel {
     }
 
     public String getUserTags() {
-        return tagField.getTags();
+        String filter = tagField.getTags();
+        return matchAnyCheckBox.isSelected() && filter.length() > 0 ? "operator:or," + filter : filter;
     }
 
     public void updateTags(Set<String> channelNames, boolean updateUserTags) {
@@ -983,6 +985,11 @@ public class DashboardPanel extends JPanel {
             }
         });
 
+        matchAnyCheckBox = new JCheckBox("Match any");
+        matchAnyCheckBox.setBackground(UIConstants.BACKGROUND_COLOR);
+        matchAnyCheckBox.setToolTipText("Match channels that satisfy any filter term instead of all terms.");
+        matchAnyCheckBox.addActionListener(evt -> parent.doRefreshStatuses());
+
         tagsLabel = new JLabel() {
             @Override
             public void setText(String text) {
@@ -1073,6 +1080,7 @@ public class DashboardPanel extends JPanel {
         controlPanel.setLayout(new MigLayout("insets 0 12 0 12, novisualpadding, hidemode 3, fill, gap 12"));
         controlPanel.add(new JLabel("Filter:"), "split 3");
         controlPanel.add(tagField, "gapbottom 3, w 195:500:500");
+        controlPanel.add(matchAnyCheckBox);
         controlPanel.add(tagsLabel, "gapleft 8, w 100:500:500");
         controlPanel.add(showCurrentStatsButton, "right, push, split 2");
         controlPanel.add(showLifetimeStatsButton);
@@ -1359,6 +1367,7 @@ public class DashboardPanel extends JPanel {
 
     private JPanel controlPanel;
     private MirthTagField tagField;
+    private JCheckBox matchAnyCheckBox;
     private JLabel tagsLabel;
     private JRadioButton showCurrentStatsButton;
     private JRadioButton showLifetimeStatsButton;

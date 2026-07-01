@@ -26,6 +26,8 @@ public class SearchFilterParser {
     private static final String DEFAULT_FILTER_KEY = "name";
     private static final String NAME_FILTER_KEY = "channel";
     private static final String TAG_FILTER_KEY = "tag";
+    private static final String OPERATOR_FILTER_KEY = "operator";
+    private static final String OR_OPERATOR = "or";
 
     public static List<SearchFilter> parse(String filter, Set<ChannelTag> channelTags) {
         List<SearchFilter> searchFilters = new ArrayList<SearchFilter>();
@@ -49,18 +51,61 @@ public class SearchFilterParser {
                 }
             }
 
+            boolean matchAny = false;
+            List<String> operators = filterMap.remove(OPERATOR_FILTER_KEY);
+            if (operators != null) {
+                for (String operator : operators) {
+                    if (StringUtils.equalsIgnoreCase(operator, OR_OPERATOR)) {
+                        matchAny = true;
+                        break;
+                    }
+                }
+            }
+
             for (Entry<String, List<String>> entry : filterMap.entrySet()) {
                 String filterType = entry.getKey();
                 if (StringUtils.equalsIgnoreCase(filterType, NAME_FILTER_KEY)) {
-                    searchFilters.add(new ChannelNameSearchFilter(entry.getValue(), false));
+                    addNameFilters(searchFilters, entry.getValue(), false, matchAny);
                 } else if (StringUtils.equalsIgnoreCase(filterType, TAG_FILTER_KEY)) {
-                    searchFilters.add(new ChannelTagSearchFilter(channelTags, entry.getValue()));
+                    addTagFilters(searchFilters, channelTags, entry.getValue(), matchAny);
                 } else if (StringUtils.equalsIgnoreCase(filterType, DEFAULT_FILTER_KEY)) {
-                    searchFilters.add(new ChannelNameSearchFilter(entry.getValue(), true));
+                    addNameFilters(searchFilters, entry.getValue(), true, matchAny);
                 }
+            }
+
+            if (matchAny && searchFilters.size() > 1) {
+                List<SearchFilter> alternatives = searchFilters;
+                searchFilters = new ArrayList<SearchFilter>();
+                searchFilters.add(new OrSearchFilter(alternatives));
             }
         }
 
         return searchFilters;
+    }
+
+    private static void addNameFilters(List<SearchFilter> filters, List<String> values, boolean fuzzy,
+            boolean separateValues) {
+        if (separateValues) {
+            for (String value : values) {
+                List<String> singleValue = new ArrayList<String>();
+                singleValue.add(value);
+                filters.add(new ChannelNameSearchFilter(singleValue, fuzzy));
+            }
+        } else {
+            filters.add(new ChannelNameSearchFilter(values, fuzzy));
+        }
+    }
+
+    private static void addTagFilters(List<SearchFilter> filters, Set<ChannelTag> channelTags,
+            List<String> values, boolean separateValues) {
+        if (separateValues) {
+            for (String value : values) {
+                List<String> singleValue = new ArrayList<String>();
+                singleValue.add(value);
+                filters.add(new ChannelTagSearchFilter(channelTags, singleValue));
+            }
+        } else {
+            filters.add(new ChannelTagSearchFilter(channelTags, values));
+        }
     }
 }
