@@ -20,9 +20,6 @@ import java.io.Reader;
 import java.io.StringReader;
 import java.util.regex.Pattern;
 
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
-
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
@@ -30,9 +27,6 @@ import org.apache.logging.log4j.Logger;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.encryption.AccessPermission;
 import org.apache.pdfbox.pdmodel.encryption.StandardProtectionPolicy;
-import org.xhtmlrenderer.resource.FSEntityResolver;
-import org.xml.sax.InputSource;
-
 import com.lowagie.text.Rectangle;
 import com.lowagie.text.html.HtmlParser;
 import com.lowagie.text.rtf.RtfBasicElement;
@@ -213,11 +207,7 @@ public class DocumentDispatcher extends DestinationConnector {
     }
 
     private void createPDF(Reader reader, OutputStream outputStream, DocumentDispatcherProperties props) throws Exception {
-        DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance();
-        dbf.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-        DocumentBuilder builder = dbf.newDocumentBuilder();
-        builder.setEntityResolver(FSEntityResolver.instance());
-        org.w3c.dom.Document doc = builder.parse(new InputSource(reader));
+        org.w3c.dom.Document doc = DocumentTemplateValidator.parse(reader);
 
         try {
             try {

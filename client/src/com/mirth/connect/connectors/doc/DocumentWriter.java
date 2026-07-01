@@ -178,6 +178,13 @@ public class DocumentWriter extends ConnectorSettingsPanel {
                 templateTextArea.setBackground(UIConstants.INVALID_COLOR);
             }
         }
+        if (props.getDocumentType().equals(DocumentDispatcherProperties.DOCUMENT_TYPE_PDF)
+                && !DocumentTemplateValidator.isValid(props.getTemplate())) {
+            valid = false;
+            if (highlight) {
+                templateTextArea.setBackground(UIConstants.INVALID_COLOR);
+            }
+        }
         if (props.isEncrypt()) {
             if (props.getPassword().length() == 0) {
                 valid = false;
