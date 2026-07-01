@@ -30,7 +30,25 @@ public class DateUtil {
      *             If the pattern could not be parsed.
      */
     public static Date getDate(String pattern, String date) throws Exception {
+        return getDate(pattern, date, true);
+    }
+
+    /**
+     * Parses a date string with explicit control over {@link SimpleDateFormat} leniency.
+     *
+     * @param pattern
+     *            The SimpleDateFormat pattern to use (e.g. "yyyyMMddHHmmss").
+     * @param date
+     *            The date string to parse.
+     * @param lenient
+     *            {@code true} to normalize out-of-range fields, or {@code false} to reject them.
+     * @return A java.util.Date object representing the parsed date.
+     * @throws Exception
+     *             If the pattern could not be parsed.
+     */
+    public static Date getDate(String pattern, String date, boolean lenient) throws Exception {
         SimpleDateFormat formatter = new SimpleDateFormat(pattern);
+        formatter.setLenient(lenient);
         return formatter.parse(date);
     }
 
@@ -76,7 +94,26 @@ public class DateUtil {
      *             If the pattern could not be parsed.
      */
     public static String convertDate(String inPattern, String outPattern, String date) throws Exception {
-        Date newDate = getDate(inPattern, date);
+        return convertDate(inPattern, outPattern, date, true);
+    }
+
+    /**
+     * Converts a date string with explicit control over input parsing leniency.
+     *
+     * @param inPattern
+     *            The SimpleDateFormat pattern used to parse the input.
+     * @param outPattern
+     *            The SimpleDateFormat pattern used to format the result.
+     * @param date
+     *            The date string to convert.
+     * @param lenient
+     *            {@code true} to normalize out-of-range fields, or {@code false} to reject them.
+     * @return The converted date string.
+     * @throws Exception
+     *             If the input date could not be parsed.
+     */
+    public static String convertDate(String inPattern, String outPattern, String date, boolean lenient) throws Exception {
+        Date newDate = getDate(inPattern, date, lenient);
         return formatDate(outPattern, newDate);
     }
 }
