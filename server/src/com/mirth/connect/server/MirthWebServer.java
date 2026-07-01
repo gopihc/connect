@@ -125,6 +125,7 @@ import com.mirth.connect.server.controllers.ControllerFactory;
 import com.mirth.connect.server.controllers.ExtensionController;
 import com.mirth.connect.server.servlets.SwaggerExamplesServlet;
 import com.mirth.connect.server.servlets.SwaggerServlet;
+import com.mirth.connect.server.servlets.PrometheusMetricsServlet;
 import com.mirth.connect.server.servlets.WebStartServlet;
 import com.mirth.connect.server.tools.ClassPathResource;
 import com.mirth.connect.server.util.PackagePredicate;
@@ -262,6 +263,12 @@ public class MirthWebServer extends Server {
         rootContextHandler.addServlet(new ServletHolder(new WebStartServlet()), "/webstart.jnlp");
         rootContextHandler.addServlet(new ServletHolder(new WebStartServlet()), "/webstart");
         rootContextHandler.addServlet(new ServletHolder(new WebStartServlet()), "/webstart/extensions/*");
+
+        // Metrics are opt-in because the endpoint exposes operational channel information.
+        if (mirthProperties.getBoolean("server.metrics.enabled", false)) {
+            String metricsToken = mirthProperties.getString("server.metrics.token", "");
+            rootContextHandler.addServlet(new ServletHolder(new PrometheusMetricsServlet(metricsToken)), "/metrics");
+        }
         
         // Add default servlet for static files from public_html
         String publicPath = ControllerFactory.getFactory().createConfigurationController().getBaseDir() + File.separator + "public_html";
