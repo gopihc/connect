@@ -48,7 +48,12 @@ import com.mirth.connect.model.notification.Notification;
 import com.mirth.connect.util.MirthSSLUtil;
 
 public class ConnectServiceUtil {
-    private final static String URL_CONNECT_SERVER = "https://www.example.com";
+    /*
+     * Registration, notification, and usage endpoints belong to an optional external integration.
+     * BridgeLink does not provide that service, so no endpoint is configured by default. This also
+     * prevents DNS and HTTPS requests during server startup and Administrator login.
+     */
+    private final static String URL_CONNECT_SERVER = System.getProperty("bridgelink.connect.url");
     private final static String URL_REGISTRATION_SERVLET = "/RegistrationServlet";
     private final static String URL_USAGE_SERVLET = "/UsageStatisticsServlet";
     private final static String URL_NOTIFICATION_SERVLET = "/NotificationServlet";
@@ -58,6 +63,10 @@ public class ConnectServiceUtil {
     public final static Integer MILLIS_PER_DAY = 86400000;
 
     public static void registerUser(String serverId, String mirthVersion, User user, String[] protocols, String[] cipherSuites) throws ClientException {
+        if (!isConnectServiceEnabled()) {
+            return;
+        }
+
         CloseableHttpClient httpClient = null;
         CloseableHttpResponse httpResponse = null;
         NameValuePair[] params = { new BasicNameValuePair("serverId", serverId),
@@ -88,6 +97,10 @@ public class ConnectServiceUtil {
     }
 
     public static List<Notification> getNotifications(String serverId, String mirthVersion, Map<String, String> extensionVersions, String[] protocols, String[] cipherSuites) throws Exception {
+        if (!isConnectServiceEnabled()) {
+            return new ArrayList<Notification>();
+        }
+
         CloseableHttpClient client = null;
         HttpPost post = new HttpPost();
         CloseableHttpResponse response = null;
@@ -146,6 +159,10 @@ public class ConnectServiceUtil {
     }
 
     public static int getNotificationCount(String serverId, String mirthVersion, Map<String, String> extensionVersions, Set<Integer> archivedNotifications, String[] protocols, String[] cipherSuites) {
+        if (!isConnectServiceEnabled()) {
+            return 0;
+        }
+
         CloseableHttpClient client = null;
         HttpPost post = new HttpPost();
         CloseableHttpResponse response = null;
@@ -196,7 +213,7 @@ public class ConnectServiceUtil {
     }
 
     public static boolean sendStatistics(String serverId, String mirthVersion, boolean server, String data, String[] protocols, String[] cipherSuites) {
-        if (data == null) {
+        if (!isConnectServiceEnabled() || data == null) {
             return false;
         }
 
@@ -230,6 +247,11 @@ public class ConnectServiceUtil {
             HttpClientUtils.closeQuietly(client);
         }
         return isSent;
+    }
+
+    static boolean isConnectServiceEnabled() {
+        // A blank endpoint means the optional integration is disabled; callers return local defaults.
+        return URL_CONNECT_SERVER != null && !URL_CONNECT_SERVER.trim().isEmpty();
     }
 
     private static CloseableHttpClient getClient(String[] protocols, String[] cipherSuites) {
